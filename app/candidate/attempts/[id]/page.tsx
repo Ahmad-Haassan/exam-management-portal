@@ -19,7 +19,9 @@ import {
   ShieldCheck,
   Wifi,
 } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
+import { Crossfade, EASE_OUT } from "@/components/Motion";
 import { Badge, Button, Card, Modal, Textarea, cn } from "@/components/ui";
 import { api, post } from "@/lib/client/api";
 import { useAuth } from "@/lib/client/auth";
@@ -312,8 +314,8 @@ export default function ExamWorkspace() {
               key={item.id}
               onClick={() => setCurrent(i)}
               className={cn(
-                "relative h-10 rounded-lg border text-sm font-semibold transition",
-                current === i ? "border-ink bg-ink text-white" : isAnswered ? "border-teal bg-teal/10 text-teal" : "border-paper-line bg-white text-ink-soft hover:border-teal/50",
+                "relative h-10 rounded-lg border text-sm font-semibold transition-all duration-150 active:scale-95",
+                current === i ? "border-ink bg-ink text-white shadow-sm" : isAnswered ? "border-teal bg-teal/10 text-teal" : "border-paper-line bg-white text-ink-soft hover:border-teal/50",
               )}
             >
               {i + 1}
@@ -346,18 +348,23 @@ export default function ExamWorkspace() {
             <p className="truncate text-sm font-semibold">Secure Exam Workspace</p>
             <p className="text-[11px] text-ink-muted">{answeredCount}/{questions.length} answered · {markedCount} marked</p>
           </div>
-          <div className={cn("ml-auto flex items-center gap-2 rounded-xl px-3 py-1.5 font-mono text-lg font-bold", urgent ? "bg-red-100 text-red-700" : "bg-ink text-white")}>
+          <div className={cn("ml-auto flex items-center gap-2 rounded-xl px-3 py-1.5 font-mono text-lg font-bold transition-colors duration-500", urgent ? "bg-red-100 text-red-700" : "bg-ink text-white")}>
             <span className="text-[10px] font-sans font-normal uppercase tracking-widest opacity-70">Time</span>
             {formatTime(remaining)}
           </div>
           <div className="flex items-center gap-2 text-xs">
-            {network.state === "offline" || saveState === "offline" ? (
-              <Badge tone="red"><CloudOff size={12} /> Offline {queued > 0 && `· ${queued} queued`}</Badge>
-            ) : saveState === "saving" ? (
-              <Badge tone="amber">Saving…</Badge>
-            ) : (
-              <Badge tone="green"><Wifi size={12} /> Saved</Badge>
-            )}
+            <Crossfade
+              id={network.state === "offline" || saveState === "offline" ? "offline" : saveState}
+              duration={0.14}
+            >
+              {network.state === "offline" || saveState === "offline" ? (
+                <Badge tone="red"><CloudOff size={12} /> Offline {queued > 0 && `· ${queued} queued`}</Badge>
+              ) : saveState === "saving" ? (
+                <Badge tone="amber">Saving…</Badge>
+              ) : (
+                <Badge tone="green"><Wifi size={12} /> Saved</Badge>
+              )}
+            </Crossfade>
           </div>
           <Button size="sm" variant="outline" onClick={() => void requestFullscreen()}><Expand size={14} /> Fullscreen</Button>
           <Button size="sm" variant="ghost" onClick={() => setUnlockOpen(true)}><KeyRound size={14} /> Unlock</Button>
@@ -365,62 +372,79 @@ export default function ExamWorkspace() {
         </div>
       </header>
 
-      {!unlocked && lockPrompt && (
-        <div className="no-print fixed inset-0 z-40 grid place-items-center bg-ink/60 p-6 text-white backdrop-blur">
-          <Card className="max-w-md p-7 text-center text-ink">
-            <AlertTriangle className="mx-auto mb-3 text-saffron" size={30} />
-            <h2 className="font-serif text-xl font-bold">You left fullscreen</h2>
-            <p className="mt-2 text-sm text-ink-muted">This is logged as an indicator, not proof. Re-enter fullscreen to continue. Your timer is still running.</p>
-            <Button className="mt-4" variant="teal" onClick={() => void requestFullscreen()}><Maximize2 size={15} /> Re-enter fullscreen</Button>
-          </Card>
-        </div>
-      )}
+      <AnimatePresence>
+        {!unlocked && lockPrompt && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18, ease: EASE_OUT }}
+            className="no-print fixed inset-0 z-40 grid place-items-center bg-ink/60 p-6 text-white backdrop-blur"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 4 }}
+              transition={{ duration: 0.22, ease: EASE_OUT }}
+            >
+              <Card className="max-w-md p-7 text-center text-ink">
+                <AlertTriangle className="mx-auto mb-3 text-saffron" size={30} />
+                <h2 className="font-serif text-xl font-bold">You left fullscreen</h2>
+                <p className="mt-2 text-sm text-ink-muted">This is logged as an indicator, not proof. Re-enter fullscreen to continue. Your timer is still running.</p>
+                <Button className="mt-4" variant="teal" onClick={() => void requestFullscreen()}><Maximize2 size={15} /> Re-enter fullscreen</Button>
+              </Card>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div className="mx-auto grid max-w-7xl gap-6 p-4 lg:grid-cols-[260px_1fr] lg:p-6">
         <Card className="no-print hidden h-fit p-4 lg:block">{palette}</Card>
 
         <div className="space-y-4">
           <Card className="p-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs text-ink-muted">
-                <Badge tone="blue">Question {current + 1} of {questions.length}</Badge>
-                <span>{q?.marks} marks</span>
-                {q?.negativeMarking ? <span className="text-red-600">−{q.negativeMarking} for wrong answer</span> : null}
+            <Crossfade id={q?.id ?? current} duration={0.14}>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs text-ink-muted">
+                  <Badge tone="blue">Question {current + 1} of {questions.length}</Badge>
+                  <span>{q?.marks} marks</span>
+                  {q?.negativeMarking ? <span className="text-red-600">−{q.negativeMarking} for wrong answer</span> : null}
+                </div>
+                <Button size="sm" variant={answer?.marked ? "saffron" : "ghost"} onClick={() => changeAnswer({ marked: !answer?.marked })}>
+                  <Flag size={14} /> {answer?.marked ? "Marked" : "Mark for review"}
+                </Button>
               </div>
-              <Button size="sm" variant={answer?.marked ? "saffron" : "ghost"} onClick={() => changeAnswer({ marked: !answer?.marked })}>
-                <Flag size={14} /> {answer?.marked ? "Marked" : "Mark for review"}
-              </Button>
-            </div>
-            <p className="font-serif text-lg leading-relaxed">{q?.text}</p>
-            <div className="mt-5 space-y-2">
-              {q?.type === "WRITTEN" ? (
-                <Textarea rows={10} value={answer?.text ?? ""} onChange={(e) => changeAnswer({ text: e.target.value })} placeholder="Write your answer here…" />
-              ) : (
-                q?.options.map((option) => {
-                  const selected = answer?.selected.includes(option.id) ?? false;
-                  return (
-                    <label
-                      key={option.id}
-                      className={cn("flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition", selected ? "border-teal bg-teal/5" : "border-paper-line hover:border-teal/40")}
-                    >
-                      <input
-                        type={q.type === "MULTI" ? "checkbox" : "radio"}
-                        name={`q-${q.id}`}
-                        className="mt-1"
-                        checked={selected}
-                        onChange={() => {
-                          const next = q.type === "MULTI"
-                            ? selected ? answer!.selected.filter((s) => s !== option.id) : [...(answer?.selected ?? []), option.id]
-                            : [option.id];
-                          changeAnswer({ selected: next });
-                        }}
-                      />
-                      <span className="text-sm">{option.text}</span>
-                    </label>
-                  );
-                })
-              )}
-            </div>
+              <p className="font-serif text-lg leading-relaxed">{q?.text}</p>
+              <div className="mt-5 space-y-2">
+                {q?.type === "WRITTEN" ? (
+                  <Textarea rows={10} value={answer?.text ?? ""} onChange={(e) => changeAnswer({ text: e.target.value })} placeholder="Write your answer here…" />
+                ) : (
+                  q?.options.map((option) => {
+                    const selected = answer?.selected.includes(option.id) ?? false;
+                    return (
+                      <label
+                        key={option.id}
+                        className={cn("flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-all duration-150 active:scale-[0.995]", selected ? "border-teal bg-teal/5 shadow-sm" : "border-paper-line hover:border-teal/40")}
+                      >
+                        <input
+                          type={q.type === "MULTI" ? "checkbox" : "radio"}
+                          name={`q-${q.id}`}
+                          className="mt-1"
+                          checked={selected}
+                          onChange={() => {
+                            const next = q.type === "MULTI"
+                              ? selected ? answer!.selected.filter((s) => s !== option.id) : [...(answer?.selected ?? []), option.id]
+                              : [option.id];
+                            changeAnswer({ selected: next });
+                          }}
+                        />
+                        <span className="text-sm">{option.text}</span>
+                      </label>
+                    );
+                  })
+                )}
+              </div>
+            </Crossfade>
             <div className="mt-6 flex items-center justify-between border-t border-paper-line pt-4">
               <Button size="sm" variant="outline" disabled={current === 0} onClick={() => setCurrent((c) => c - 1)}><ChevronLeft size={15} /> Previous</Button>
               <Button size="sm" variant="outline" disabled={current === questions.length - 1} onClick={() => setCurrent((c) => c + 1)}>Next <ChevronRight size={15} /></Button>

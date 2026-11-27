@@ -6,6 +6,7 @@ import { ThemeProvider, useTheme } from "next-themes";
 import { Toaster } from "sonner";
 import { AuthProvider, useAuth } from "@/lib/client/auth";
 import { Analytics } from "./Analytics";
+import { MotionProvider } from "./Motion";
 import { PWA } from "./PWA";
 
 function PrefsEffects() {
@@ -30,15 +31,17 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
   return (
     <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <PrefsEffects />
-          <PWA />
-          <Analytics />
-          {children}
-          <Toaster richColors position="top-right" />
-        </AuthProvider>
-      </QueryClientProvider>
+      <MotionProvider>
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>
+            <PrefsEffects />
+            <PWA />
+            <Analytics />
+            {children}
+            <Toaster richColors position="top-right" />
+          </AuthProvider>
+        </QueryClientProvider>
+      </MotionProvider>
     </ThemeProvider>
   );
 }

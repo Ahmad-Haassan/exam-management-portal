@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Clock, FileText, ShieldCheck, WifiOff } from "lucide-react";
 import { toast } from "sonner";
+import { AnimatedNumber, StaggerItem, StaggerList } from "@/components/Motion";
 import { Badge, Button, Card, EmptyState, Skeleton } from "@/components/ui";
 import { api, post } from "@/lib/client/api";
 import { useAuth } from "@/lib/client/auth";
@@ -52,11 +53,26 @@ export default function CandidateHome() {
         <p className="mt-1 text-sm text-ink-muted">Your timer starts when you enter. Leaving the room will not add time.</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card className="p-5"><p className="text-xs text-ink-muted">Enrolled exams</p><p className="mt-2 font-serif text-3xl font-bold">{rows.length}</p></Card>
-        <Card className="p-5"><p className="text-xs text-ink-muted">Attempts started</p><p className="mt-2 font-serif text-3xl font-bold">{attempts.data?.length ?? 0}</p></Card>
-        <Card className="border-teal/30 bg-teal/5 p-5"><div className="flex items-center gap-2 text-teal"><WifiOff size={16} /><p className="text-xs font-semibold uppercase tracking-wider">Offline capable</p></div><p className="mt-2 text-sm text-ink-soft">Answers are saved on this device first and synced when you reconnect.</p></Card>
-      </div>
+      <StaggerList className="grid gap-4 sm:grid-cols-3">
+        <StaggerItem>
+          <Card interactive className="h-full p-5">
+            <p className="text-xs text-ink-muted">Enrolled exams</p>
+            <p className="mt-2 font-serif text-3xl font-bold"><AnimatedNumber value={rows.length} /></p>
+          </Card>
+        </StaggerItem>
+        <StaggerItem>
+          <Card interactive className="h-full p-5">
+            <p className="text-xs text-ink-muted">Attempts started</p>
+            <p className="mt-2 font-serif text-3xl font-bold"><AnimatedNumber value={attempts.data?.length ?? 0} /></p>
+          </Card>
+        </StaggerItem>
+        <StaggerItem>
+          <Card interactive className="h-full border-teal/30 bg-teal/5 p-5">
+            <div className="flex items-center gap-2 text-teal"><WifiOff size={16} /><p className="text-xs font-semibold uppercase tracking-wider">Offline capable</p></div>
+            <p className="mt-2 text-sm text-ink-soft">Answers are saved on this device first and synced when you reconnect.</p>
+          </Card>
+        </StaggerItem>
+      </StaggerList>
 
       {exams.isLoading ? <Skeleton className="h-48" /> : rows.length === 0 ? (
         <EmptyState title="No exams assigned yet" hint="Ask your examiner to enroll you using your email address." />
@@ -66,25 +82,34 @@ export default function CandidateHome() {
         return (
           <section key={group.key}>
             <div className="mb-3 flex items-center gap-2"><group.icon size={17} className="text-teal" /><h2 className="font-serif text-xl font-semibold">{group.label}</h2><Badge tone={group.tone}>{list.length}</Badge></div>
-            <div className="grid gap-4 md:grid-cols-2">
+            <StaggerList className="grid gap-4 md:grid-cols-2">
               {list.map((exam) => {
                 const attempt = attempts.data?.find((a) => a.examId === exam.id && a.status === "IN_PROGRESS");
                 return (
-                  <Card key={exam.id} className="p-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div><h3 className="font-semibold">{exam.title}</h3><p className="mt-1 text-xs text-ink-muted">{exam.durationMin} min · {exam.totalMarks} marks</p></div>
-                      <Badge tone={exam.status === "ONGOING" ? "green" : exam.status === "COMPLETED" ? "teal" : "blue"}>{exam.status.toLowerCase()}</Badge>
-                    </div>
-                    <p className="mt-3 text-xs text-ink-soft">Window: {new Date(exam.startAt).toLocaleString()} → {new Date(exam.endAt).toLocaleString()}</p>
-                    <div className="mt-4 flex gap-2">
-                      <Link href={`/candidate/exams/${exam.id}`}><Button variant="outline" size="sm">View details</Button></Link>
-                      {exam.status === "ONGOING" && <Button variant="teal" size="sm" onClick={() => start(exam.id)}>Start exam <ArrowRight size={14} /></Button>}
-                    </div>
-                    {attempt && <p className="mt-2 text-xs text-teal">Attempt in progress</p>}
-                  </Card>
+                  <StaggerItem key={exam.id}>
+                    <Card interactive className="p-5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div><h3 className="font-semibold">{exam.title}</h3><p className="mt-1 text-xs text-ink-muted">{exam.durationMin} min · {exam.totalMarks} marks</p></div>
+                        <Badge tone={exam.status === "ONGOING" ? "green" : exam.status === "COMPLETED" ? "teal" : "blue"}>
+                          {exam.status === "ONGOING" && <span className="h-1.5 w-1.5 animate-pulse-soft rounded-full bg-emerald-600" />}
+                          {exam.status.toLowerCase()}
+                        </Badge>
+                      </div>
+                      <p className="mt-3 text-xs text-ink-soft">Window: {new Date(exam.startAt).toLocaleString()} → {new Date(exam.endAt).toLocaleString()}</p>
+                      <div className="mt-4 flex gap-2">
+                        <Link href={`/candidate/exams/${exam.id}`}><Button variant="outline" size="sm">View details</Button></Link>
+                        {exam.status === "ONGOING" && (
+                          <Button variant="teal" size="sm" className="group" onClick={() => start(exam.id)}>
+                            Start exam <ArrowRight size={14} className="transition-transform duration-150 group-hover:translate-x-0.5" />
+                          </Button>
+                        )}
+                      </div>
+                      {attempt && <p className="mt-2 text-xs text-teal">Attempt in progress</p>}
+                    </Card>
+                  </StaggerItem>
                 );
               })}
-            </div>
+            </StaggerList>
           </section>
         );
       })}

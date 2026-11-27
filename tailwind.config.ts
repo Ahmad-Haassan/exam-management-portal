@@ -44,10 +44,20 @@ const config: Config = {
           "0%, 100%": { opacity: "1" },
           "50%": { opacity: ".45" },
         },
+        shimmer: {
+          "0%": { backgroundPosition: "-200% 0" },
+          "100%": { backgroundPosition: "200% 0" },
+        },
+        "float-slow": {
+          "0%, 100%": { transform: "translate3d(0, 0, 0) scale(1)" },
+          "50%": { transform: "translate3d(-10px, 12px, 0) scale(1.04)" },
+        },
       },
       animation: {
-        "fade-up": "fade-up .45s ease-out both",
+        "fade-up": "fade-up .45s cubic-bezier(0.22, 1, 0.36, 1) both",
         "pulse-soft": "pulse-soft 1.8s ease-in-out infinite",
+        shimmer: "shimmer 1.8s linear infinite",
+        "float-slow": "float-slow 9s ease-in-out infinite",
       },
     },
   },

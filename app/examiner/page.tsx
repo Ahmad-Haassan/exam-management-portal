@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ClipboardList, FilePlus2, ShieldAlert, Users } from "lucide-react";
+import { AnimatedNumber, StaggerItem, StaggerList } from "@/components/Motion";
 import { Badge, Button, Card, EmptyState, Skeleton, Table } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import type { Dispute, ExamSummary } from "@/lib/shared/types";
@@ -43,22 +44,26 @@ export default function ExaminerHome() {
         </Link>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <StaggerList className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { label: "Exams", value: rows.length, icon: ClipboardList, tone: "text-teal" },
           { label: "Enrolled candidates", value: totalEnrolled, icon: Users, tone: "text-blue-600" },
           { label: "Attempts recorded", value: totalAttempts, icon: FilePlus2, tone: "text-saffron" },
           { label: "Open disputes", value: openDisputes, icon: ShieldAlert, tone: "text-red-600" },
         ].map((stat) => (
-          <Card key={stat.label} className="p-5">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">{stat.label}</p>
-              <stat.icon size={18} className={stat.tone} />
-            </div>
-            <p className="mt-3 font-serif text-3xl font-bold">{stat.value}</p>
-          </Card>
+          <StaggerItem key={stat.label}>
+            <Card interactive className="p-5">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">{stat.label}</p>
+                <stat.icon size={18} className={stat.tone} />
+              </div>
+              <p className="mt-3 font-serif text-3xl font-bold">
+                <AnimatedNumber value={stat.value} />
+              </p>
+            </Card>
+          </StaggerItem>
         ))}
-      </div>
+      </StaggerList>
 
       <Card className="p-5">
         <div className="mb-4 flex items-center justify-between">
@@ -80,7 +85,12 @@ export default function ExaminerHome() {
                 <td className="px-3 py-3 text-xs text-ink-soft">
                   {new Date(exam.startAt).toLocaleDateString()} → {new Date(exam.endAt).toLocaleDateString()}
                 </td>
-                <td className="px-3 py-3"><Badge tone={statusTone[exam.status]}>{exam.status.toLowerCase()}</Badge></td>
+                <td className="px-3 py-3">
+                  <Badge tone={statusTone[exam.status]}>
+                    {exam.status === "ONGOING" && <span className="h-1.5 w-1.5 animate-pulse-soft rounded-full bg-emerald-600" />}
+                    {exam.status.toLowerCase()}
+                  </Badge>
+                </td>
                 <td className="px-3 py-3 text-sm">{exam.enrolled}</td>
                 <td className="px-3 py-3 text-sm">{exam.attempts}</td>
                 <td className="px-3 py-3"><Badge tone={exam.resultsPublished ? "green" : "neutral"}>{exam.resultsPublished ? "published" : "hidden"}</Badge></td>

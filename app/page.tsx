@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   Wifi,
 } from "lucide-react";
+import { ScrollReveal, StaggerItem, StaggerList } from "@/components/Motion";
 import { Badge, Button, Card } from "@/components/ui";
 
 const features = [
@@ -52,45 +53,58 @@ export default function Home() {
       </header>
 
       <section className="relative mx-auto max-w-6xl px-6 pb-16 pt-16 lg:pt-24">
-        <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-teal/10 blur-3xl" />
-        <div className="relative max-w-3xl animate-fade-up">
-          <Badge tone="teal" className="mb-5">Built for real exam rooms</Badge>
-          <h1 className="font-serif text-4xl font-bold leading-[1.08] tracking-tight sm:text-6xl">
-            An exam your examiners can <span className="text-teal">defend</span>,
-            <br /> and students can <span className="text-saffron">trust</span>.
-          </h1>
-          <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-soft">
-            Even when the internet fails. Answers survive offline, every record is signed, and disputes are
-            answered with an evidence timeline — not an opinion.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/register">
-              <Button size="lg" variant="teal">
-                Start as a candidate <ArrowRight size={16} />
-              </Button>
-            </Link>
-            <Link href="/login">
-              <Button size="lg" variant="outline">Examiner sign in</Button>
-            </Link>
-          </div>
-          <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs text-ink-muted">
-            <span className="flex items-center gap-1.5"><Wifi size={14} /> Server-authoritative timer</span>
-            <span className="flex items-center gap-1.5"><ShieldCheck size={14} /> Hash-chained records</span>
-            <span className="flex items-center gap-1.5"><Fingerprint size={14} /> Privacy-first integrity</span>
-          </div>
-        </div>
+        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 animate-float-slow rounded-full bg-teal/10 blur-3xl" />
+        <div className="pointer-events-none absolute -left-24 top-32 h-64 w-64 animate-float-slow rounded-full bg-saffron/10 blur-3xl [animation-delay:-4s]" />
+        <StaggerList className="relative max-w-3xl" stagger={0.075}>
+          <StaggerItem>
+            <Badge tone="teal" className="mb-5">Built for real exam rooms</Badge>
+          </StaggerItem>
+          <StaggerItem>
+            <h1 className="font-serif text-4xl font-bold leading-[1.08] tracking-tight sm:text-6xl">
+              An exam your examiners can <span className="text-teal">defend</span>,
+              <br /> and students can <span className="text-saffron">trust</span>.
+            </h1>
+          </StaggerItem>
+          <StaggerItem>
+            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-soft">
+              Even when the internet fails. Answers survive offline, every record is signed, and disputes are
+              answered with an evidence timeline — not an opinion.
+            </p>
+          </StaggerItem>
+          <StaggerItem>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/register">
+                <Button size="lg" variant="teal" className="group">
+                  Start as a candidate <ArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-1" />
+                </Button>
+              </Link>
+              <Link href="/login">
+                <Button size="lg" variant="outline">Examiner sign in</Button>
+              </Link>
+            </div>
+          </StaggerItem>
+          <StaggerItem>
+            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs text-ink-muted">
+              <span className="flex items-center gap-1.5"><Wifi size={14} /> Server-authoritative timer</span>
+              <span className="flex items-center gap-1.5"><ShieldCheck size={14} /> Hash-chained records</span>
+              <span className="flex items-center gap-1.5"><Fingerprint size={14} /> Privacy-first integrity</span>
+            </div>
+          </StaggerItem>
+        </StaggerList>
       </section>
 
       <section className="mx-auto max-w-6xl px-6 pb-24">
         <div className="grid gap-4 sm:grid-cols-2">
-          {features.map((feature) => (
-            <Card key={feature.title} className="animate-fade-up p-6">
-              <div className="mb-4 grid h-10 w-10 place-items-center rounded-xl bg-teal/10 text-teal">
-                <feature.icon size={20} />
-              </div>
-              <h3 className="font-serif text-lg font-semibold">{feature.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-ink-soft">{feature.body}</p>
-            </Card>
+          {features.map((feature, idx) => (
+            <ScrollReveal key={feature.title} delay={idx * 0.08}>
+              <Card interactive className="group h-full p-6">
+                <div className="mb-4 grid h-10 w-10 place-items-center rounded-xl bg-teal/10 text-teal transition-transform duration-200 group-hover:scale-110">
+                  <feature.icon size={20} />
+                </div>
+                <h3 className="font-serif text-lg font-semibold">{feature.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-ink-soft">{feature.body}</p>
+              </Card>
+            </ScrollReveal>
           ))}
         </div>
       </section>

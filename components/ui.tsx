@@ -3,14 +3,16 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { clsx, type ClassValue } from "clsx";
+import { AnimatePresence, motion } from "framer-motion";
 import { twMerge } from "tailwind-merge";
+import { EASE_OUT } from "./Motion";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal/40 disabled:cursor-not-allowed disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal/40 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
   {
     variants: {
       variant: {
@@ -53,8 +55,12 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 );
 Button.displayName = "Button";
 
-export const Card = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("card", className)} {...props} />
+export const Card = ({
+  className,
+  interactive,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & { interactive?: boolean }) => (
+  <div className={cn("card", interactive && "card-interactive", className)} {...props} />
 );
 
 export const Badge = ({
@@ -115,25 +121,34 @@ export function Tabs({
   active: string;
   onChange: (id: string) => void;
 }) {
+  const layoutId = React.useId();
   return (
     <div className="scroll-thin flex gap-1 overflow-x-auto border-b border-paper-line">
-      {tabs.map((tab) => (
-        <button
-          key={tab.id}
-          onClick={() => onChange(tab.id)}
-          className={cn(
-            "-mb-px whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition",
-            active === tab.id
-              ? "border-teal text-teal"
-              : "border-transparent text-ink-muted hover:border-ink/20 hover:text-ink",
-          )}
-        >
-          {tab.label}
-          {tab.count !== undefined && (
-            <span className="ml-2 rounded-full bg-ink/5 px-1.5 py-0.5 text-[10px]">{tab.count}</span>
-          )}
-        </button>
-      ))}
+      {tabs.map((tab) => {
+        const isActive = active === tab.id;
+        return (
+          <button
+            key={tab.id}
+            onClick={() => onChange(tab.id)}
+            className={cn(
+              "relative -mb-px whitespace-nowrap px-4 py-3 text-sm font-medium transition-colors duration-150",
+              isActive ? "text-teal" : "text-ink-muted hover:text-ink",
+            )}
+          >
+            {tab.label}
+            {tab.count !== undefined && (
+              <span className="ml-2 rounded-full bg-ink/5 px-1.5 py-0.5 text-[10px]">{tab.count}</span>
+            )}
+            {isActive && (
+              <motion.span
+                layoutId={`tab-underline-${layoutId}`}
+                transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-teal"
+              />
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -159,14 +174,16 @@ export function Table({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-paper-line/70">{children}</tbody>
+        <tbody className="divide-y divide-paper-line/70 [&_tr]:transition-colors [&_tr]:duration-150 [&_tr:hover]:bg-ink/[0.025] dark:[&_tr:hover]:bg-white/[0.03]">
+          {children}
+        </tbody>
       </table>
     </div>
   );
 }
 
 export const Skeleton = ({ className }: { className?: string }) => (
-  <div className={cn("animate-pulse rounded-lg bg-ink/5", className)} />
+  <div className={cn("skeleton-shimmer animate-shimmer rounded-lg", className)} />
 );
 
 export function EmptyState({ title, hint }: { title: string; hint?: string }) {
@@ -196,21 +213,39 @@ export function Modal({
     if (open) window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
-  if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-sm" onMouseDown={onClose}>
-      <div
-        className={cn("card max-h-[88vh] w-full overflow-y-auto p-6 shadow-lift", wide ? "max-w-3xl" : "max-w-lg")}
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="font-serif text-xl font-semibold">{title}</h3>
-          <button onClick={onClose} className="rounded-lg p-1 text-ink-muted hover:bg-ink/5" aria-label="Close">
-            ✕
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18, ease: EASE_OUT }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-sm"
+          onMouseDown={onClose}
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.97, y: 6 }}
+            transition={{ duration: 0.22, ease: EASE_OUT }}
+            className={cn("card max-h-[88vh] w-full overflow-y-auto p-6 shadow-lift", wide ? "max-w-3xl" : "max-w-lg")}
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="font-serif text-xl font-semibold">{title}</h3>
+              <button
+                onClick={onClose}
+                className="rounded-lg p-1 text-ink-muted transition-colors hover:bg-ink/5 hover:text-ink"
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </div>
+            {children}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

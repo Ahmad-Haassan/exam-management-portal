@@ -6,7 +6,7 @@ import { ThemeProvider, useTheme } from "next-themes";
 import { Toaster } from "sonner";
 import { AuthProvider, useAuth } from "@/lib/client/auth";
 import { Analytics } from "./Analytics";
-import { CursorMotion, MotionProvider, TouchRippleOverlay } from "./Motion";
+import { CursorMotion, MatrixBackground, MotionProvider, TouchRippleOverlay } from "./Motion";
 import { PWA } from "./PWA";
 
 function PrefsEffects() {
@@ -37,9 +37,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
             <PrefsEffects />
             <PWA />
             <Analytics />
+            <MatrixBackground />
             <CursorMotion />
             <TouchRippleOverlay />
-            {children}
+            <div className="relative z-10">{children}</div>
             <Toaster richColors position="top-right" />
           </AuthProvider>
         </QueryClientProvider>

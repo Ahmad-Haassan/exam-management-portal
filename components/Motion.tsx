@@ -239,92 +239,179 @@ export function SpotlightCard({
 
 export function CursorMotion() {
   const prefersReduced = useReducedMotion();
-  const [enabled, setEnabled] = React.useState(false);
-  const [visible, setVisible] = React.useState(false);
-  const [interactive, setInteractive] = React.useState(false);
-  const [pressed, setPressed] = React.useState(false);
-
-  const rawX = useMotionValue(-200);
-  const rawY = useMotionValue(-200);
-
-  const ringX = useSpring(rawX, { stiffness: 360, damping: 28, mass: 0.45 });
-  const ringY = useSpring(rawY, { stiffness: 360, damping: 28, mass: 0.45 });
-
-  const auraX = useSpring(rawX, { stiffness: 120, damping: 26, mass: 0.9 });
-  const auraY = useSpring(rawY, { stiffness: 120, damping: 26, mass: 0.9 });
+  const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
 
   React.useEffect(() => {
     if (prefersReduced || typeof window === "undefined") return;
-    if (!window.matchMedia("(pointer: fine)").matches) return;
-    setEnabled(true);
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    type SmokePuff = {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      radius: number;
+      grow: number;
+      life: number;
+      maxLife: number;
+      alpha: number;
+      color: [number, number, number];
+      wobble: number;
+      wobbleSpeed: number;
+    };
+
+    const palette: Array<[number, number, number]> = [
+      [15, 118, 110], // teal
+      [20, 148, 136], // soft emerald-teal
+      [217, 119, 6],  // saffron wisp
+      [51, 65, 92],   // ink mist
+    ];
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+
+    const puffs: SmokePuff[] = [];
+    let rafId: number | null = null;
+    let lastX: number | null = null;
+    let lastY: number | null = null;
 
     const isExamRoom = () => window.location.pathname.startsWith("/candidate/attempts/");
 
-    const onMove = (e: MouseEvent) => {
-      if (isExamRoom()) {
-        setVisible(false);
-        return;
-      }
-      rawX.set(e.clientX);
-      rawY.set(e.clientY);
-      setVisible(true);
-      const target = e.target as HTMLElement | null;
-      setInteractive(
-        Boolean(target?.closest("a, button, [role='button'], input, select, textarea, label, .card-interactive")),
-      );
+    const spawnPuff = (x: number, y: number, vxBase = 0, vyBase = 0, burst = false) => {
+      if (puffs.length > 140) puffs.shift();
+      const color = palette[Math.floor(Math.random() * palette.length)];
+      puffs.push({
+        x: x + (Math.random() - 0.5) * (burst ? 14 : 6),
+        y: y + (Math.random() - 0.5) * (burst ? 14 : 6),
+        vx: vxBase * 0.14 + (Math.random() - 0.5) * (burst ? 1.6 : 0.7),
+        vy: vyBase * 0.14 - (0.35 + Math.random() * (burst ? 1.2 : 0.65)),
+        radius: burst ? 14 + Math.random() * 14 : 10 + Math.random() * 12,
+        grow: burst ? 1.35 + Math.random() * 0.7 : 0.9 + Math.random() * 0.65,
+        life: 0,
+        maxLife: burst ? 44 + Math.random() * 20 : 38 + Math.random() * 22,
+        alpha: burst ? 0.24 : 0.17,
+        color,
+        wobble: Math.random() * Math.PI * 2,
+        wobbleSpeed: 0.05 + Math.random() * 0.05,
+      });
     };
 
-    const onDown = () => setPressed(true);
-    const onUp = () => setPressed(false);
-    const onLeave = () => setVisible(false);
+    const tick = () => {
+      ctx.clearRect(0, 0, width, height);
+      for (let i = puffs.length - 1; i >= 0; i--) {
+        const p = puffs[i];
+        p.life += 1;
+        if (p.life >= p.maxLife) {
+          puffs.splice(i, 1);
+          continue;
+        }
+        p.wobble += p.wobbleSpeed;
+        p.x += p.vx + Math.sin(p.wobble) * 0.45;
+        p.y += p.vy;
+        p.vx *= 0.97;
+        p.vy *= 0.985;
+        p.radius += p.grow;
 
-    window.addEventListener("mousemove", onMove, { passive: true });
-    window.addEventListener("mousedown", onDown, { passive: true });
-    window.addEventListener("mouseup", onUp, { passive: true });
+        const progress = p.life / p.maxLife;
+        const fade = Math.pow(1 - progress, 1.55) * p.alpha;
+        const [r, g, b] = p.color;
+
+        const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radius);
+        grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${fade})`);
+        grad.addColorStop(0.45, `rgba(${r}, ${g}, ${b}, ${fade * 0.45})`);
+        grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (puffs.length > 0) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        rafId = null;
+      }
+    };
+
+    const ensureLoop = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (isExamRoom()) return;
+      const x = e.clientX;
+      const y = e.clientY;
+      if (lastX === null || lastY === null) {
+        lastX = x;
+        lastY = y;
+      }
+      const dx = x - lastX;
+      const dy = y - lastY;
+      const dist = Math.hypot(dx, dy);
+      const steps = Math.min(Math.max(1, Math.floor(dist / 10)), 8);
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        spawnPuff(lastX + dx * t, lastY + dy * t, dx / steps, dy / steps, false);
+      }
+      lastX = x;
+      lastY = y;
+      ensureLoop();
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (isExamRoom()) return;
+      for (let i = 0; i < 6; i++) {
+        spawnPuff(e.clientX, e.clientY, 0, 0, true);
+      }
+      ensureLoop();
+    };
+
+    const onLeave = () => {
+      lastX = null;
+      lastY = null;
+    };
+
+    window.addEventListener("resize", resize);
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("pointerdown", onPointerDown, { passive: true });
     document.addEventListener("mouseleave", onLeave);
 
     return () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mousedown", onDown);
-      window.removeEventListener("mouseup", onUp);
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("mouseleave", onLeave);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
     };
-  }, [prefersReduced, rawX, rawY]);
+  }, [prefersReduced]);
 
-  if (!enabled || prefersReduced) return null;
+  if (prefersReduced) return null;
 
   return (
-    <div aria-hidden="true" className="no-print pointer-events-none fixed inset-0 z-[55] overflow-hidden">
-      {/* Soft ambient radial aura trailing behind cursor */}
-      <motion.div
-        style={{ x: auraX, y: auraY }}
-        animate={{ opacity: visible ? 1 : 0, scale: interactive ? 1.15 : 1 }}
-        transition={{ duration: 0.25, ease: EASE_OUT }}
-        className="absolute -left-28 -top-28 h-56 w-56 rounded-full bg-gradient-to-br from-teal/15 via-emerald-400/10 to-saffron/15 blur-2xl"
-      />
-      {/* Snappy spring ring that expands on interactive elements */}
-      <motion.div
-        style={{ x: ringX, y: ringY }}
-        animate={{
-          opacity: visible ? (interactive ? 0.9 : 0.55) : 0,
-          scale: pressed ? 0.72 : interactive ? 1.55 : 1,
-        }}
-        transition={{ type: "spring", stiffness: 360, damping: 24 }}
-        className={`absolute -left-4 -top-4 h-8 w-8 rounded-full border transition-colors duration-200 ${
-          interactive ? "border-teal bg-teal/10" : "border-ink/40 dark:border-slate-300/40"
-        }`}
-      />
-      {/* Zero-lag precision center dot */}
-      <motion.div
-        style={{ x: rawX, y: rawY }}
-        animate={{
-          opacity: visible ? (interactive ? 0.35 : 0.85) : 0,
-          scale: pressed ? 1.4 : 1,
-        }}
-        transition={{ duration: 0.14 }}
-        className="absolute -left-1 -top-1 h-2 w-2 rounded-full bg-teal"
-      />
-    </div>
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="no-print pointer-events-none fixed inset-0 z-[55]"
+    />
   );
 }
 

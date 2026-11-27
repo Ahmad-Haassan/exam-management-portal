@@ -12,7 +12,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal/40 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
+  "relative overflow-hidden inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal/40 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
   {
     variants: {
       variant: {
@@ -41,17 +41,45 @@ export interface ButtonProps
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, loading, children, disabled, ...props }, ref) => (
-    <button
-      ref={ref}
-      className={cn(buttonVariants({ variant, size }), className)}
-      disabled={disabled || loading}
-      {...props}
-    >
-      {loading && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}
-      {children}
-    </button>
-  ),
+  ({ className, variant, size, loading, children, disabled, onPointerDown, ...props }, ref) => {
+    const [ripples, setRipples] = React.useState<Array<{ id: number; x: number; y: number; size: number }>>([]);
+
+    const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+      onPointerDown?.(e);
+      if (disabled || loading) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const diameter = Math.max(rect.width, rect.height) * 2.1;
+      const id = Date.now() + Math.random();
+      setRipples((prev) => [
+        ...prev.slice(-3),
+        { id, x: e.clientX - rect.left, y: e.clientY - rect.top, size: diameter },
+      ]);
+      window.setTimeout(() => {
+        setRipples((prev) => prev.filter((r) => r.id !== id));
+      }, 540);
+    };
+
+    return (
+      <button
+        ref={ref}
+        onPointerDown={handlePointerDown}
+        className={cn(buttonVariants({ variant, size }), className)}
+        disabled={disabled || loading}
+        {...props}
+      >
+        {ripples.map((r) => (
+          <span
+            key={r.id}
+            aria-hidden="true"
+            style={{ left: r.x, top: r.y, width: r.size, height: r.size }}
+            className="touch-ripple pointer-events-none absolute rounded-full bg-current/25"
+          />
+        ))}
+        {loading && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+        {children}
+      </button>
+    );
+  },
 );
 Button.displayName = "Button";
 

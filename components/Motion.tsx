@@ -187,36 +187,94 @@ export function SpotlightCard({
   const prefersReduced = useReducedMotion();
   const mouseX = useMotionValue(-300);
   const mouseY = useMotionValue(-300);
+  const [touched, setTouched] = React.useState(false);
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+  const updatePointer = (clientX: number, clientY: number, el: HTMLDivElement) => {
     if (prefersReduced) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    mouseX.set(e.clientX - rect.left);
-    mouseY.set(e.clientY - rect.top);
+    const rect = el.getBoundingClientRect();
+    mouseX.set(clientX - rect.left);
+    mouseY.set(clientY - rect.top);
   };
 
-  const handleMouseLeave = () => {
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    updatePointer(e.clientX, e.clientY, e.currentTarget);
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    updatePointer(e.clientX, e.clientY, e.currentTarget);
+    setTouched(true);
+  };
+
+  const handlePointerLeave = () => {
     mouseX.set(-300);
     mouseY.set(-300);
+    setTouched(false);
   };
 
   const background = useMotionTemplate`radial-gradient(360px circle at ${mouseX}px ${mouseY}px, ${spotlightColor}, transparent 75%)`;
 
   return (
     <motion.div
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
+      onPointerMove={handlePointerMove}
+      onPointerDown={handlePointerDown}
+      onPointerUp={() => setTouched(false)}
+      onPointerCancel={() => setTouched(false)}
+      onPointerLeave={handlePointerLeave}
       whileHover={prefersReduced ? undefined : { y: -4 }}
-      transition={{ type: "spring", stiffness: 320, damping: 24 }}
+      whileTap={prefersReduced ? undefined : { scale: 0.985 }}
+      transition={{ type: "spring", stiffness: 340, damping: 24 }}
       className={`card group relative overflow-hidden hover:border-teal/40 hover:shadow-lift ${className}`}
     >
       <motion.div
         aria-hidden="true"
         style={{ background }}
-        className="pointer-events-none absolute -inset-px rounded-2xl opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        className={`pointer-events-none absolute -inset-px rounded-2xl transition-opacity duration-300 ${
+          touched ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+        }`}
       />
       <div className="relative z-10 h-full">{children}</div>
     </motion.div>
+  );
+}
+
+export function TouchRippleOverlay() {
+  const prefersReduced = useReducedMotion();
+  const [pulses, setPulses] = React.useState<Array<{ id: number; x: number; y: number }>>([]);
+
+  React.useEffect(() => {
+    if (prefersReduced) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (typeof window !== "undefined" && window.location.pathname.startsWith("/candidate/attempts/")) {
+        return;
+      }
+      const id = Date.now() + Math.random();
+      setPulses((prev) => [...prev.slice(-4), { id, x: e.clientX, y: e.clientY }]);
+      window.setTimeout(() => {
+        setPulses((prev) => prev.filter((p) => p.id !== id));
+      }, 500);
+    };
+    window.addEventListener("pointerdown", onPointerDown, { passive: true });
+    return () => window.removeEventListener("pointerdown", onPointerDown);
+  }, [prefersReduced]);
+
+  if (prefersReduced) return null;
+
+  return (
+    <div aria-hidden="true" className="no-print pointer-events-none fixed inset-0 z-[60] overflow-hidden">
+      <AnimatePresence>
+        {pulses.map((p) => (
+          <motion.span
+            key={p.id}
+            initial={{ opacity: 0.45, scale: 0.2 }}
+            animate={{ opacity: 0, scale: 1.8 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.46, ease: EASE_OUT }}
+            style={{ left: p.x - 20, top: p.y - 20 }}
+            className="absolute h-10 w-10 rounded-full border-2 border-teal/60 bg-teal/10"
+          />
+        ))}
+      </AnimatePresence>
+    </div>
   );
 }
 

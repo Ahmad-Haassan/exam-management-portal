@@ -5,24 +5,17 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
-  CheckCircle2,
-  Clock,
   CloudOff,
   FileCheck2,
   Fingerprint,
   History,
-  Lock,
-  RefreshCw,
   Scale,
   ShieldCheck,
-  Sparkles,
   Wifi,
-  WifiOff,
 } from "lucide-react";
 import {
   EASE_OUT,
   Magnetic,
-  ParallaxLayer,
   ScrollProgressBar,
   ScrollReveal,
   SpotlightCard,
@@ -82,125 +75,6 @@ const workflowSteps = [
   },
 ];
 
-function InteractiveIntegrityPreview() {
-  const [offline, setOffline] = React.useState(false);
-  const [seq, setSeq] = React.useState(14);
-  const [events, setEvents] = React.useState<
-    Array<{ id: number; label: string; hash: string; state: "synced" | "queued" }>
-  >([
-    { id: 14, label: "Q08 answer sealed", hash: "a94f…c21e", state: "synced" },
-    { id: 13, label: "Q07 answer sealed", hash: "7b21…8d04", state: "synced" },
-    { id: 12, label: "Server clock sync", hash: "3e90…11ab", state: "synced" },
-  ]);
-
-  const simulateSave = () => {
-    const nextSeq = seq + 1;
-    setSeq(nextSeq);
-    const hex = ((nextSeq * 2654435761) >>> 0).toString(16).padStart(8, "0");
-    setEvents((prev) => [
-      {
-        id: nextSeq,
-        label: `Q${String((nextSeq % 12) + 1).padStart(2, "0")} answer ${offline ? "queued locally" : "sealed"}`,
-        hash: `${hex.slice(0, 4)}…${hex.slice(4, 8)}`,
-        state: offline ? ("queued" as const) : ("synced" as const),
-      },
-      ...prev.slice(0, 3),
-    ]);
-  };
-
-  const toggleNetwork = () => {
-    setOffline((wasOffline) => {
-      if (wasOffline) {
-        setEvents((prev) => prev.map((e) => ({ ...e, label: e.label.replace("queued locally", "re-synced"), state: "synced" as const })));
-      }
-      return !wasOffline;
-    });
-  };
-
-  const queuedCount = events.filter((e) => e.state === "queued").length;
-
-  return (
-    <div className="relative">
-      <div className="pointer-events-none absolute -inset-4 rounded-3xl bg-gradient-to-br from-teal/15 via-transparent to-saffron/15 blur-2xl" />
-      <motion.div
-        initial={{ opacity: 0, y: 24, scale: 0.97 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.65, delay: 0.18, ease: EASE_OUT }}
-        className="card relative overflow-hidden border-ink/10 p-5 shadow-lift"
-      >
-        <div className="flex items-center justify-between border-b border-paper-line pb-3">
-          <div className="flex items-center gap-2">
-            <span className="relative flex h-2.5 w-2.5">
-              <span
-                className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${
-                  offline ? "bg-amber-500" : "bg-emerald-500"
-                }`}
-              />
-              <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${offline ? "bg-amber-600" : "bg-emerald-600"}`} />
-            </span>
-            <span className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
-              Live Integrity Ledger
-            </span>
-          </div>
-          <Badge tone={offline ? "amber" : "green"}>
-            {offline ? <WifiOff size={11} /> : <Wifi size={11} />}
-            {offline ? `Offline · ${queuedCount} queued` : "Server Synced"}
-          </Badge>
-        </div>
-
-        <div className="mt-4 grid grid-cols-2 gap-2.5">
-          <div className="rounded-xl bg-ink/[0.03] p-3">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">Server timer</p>
-            <p className="mt-1 flex items-center gap-1.5 font-mono text-base font-bold text-ink">
-              <Clock size={14} className="text-teal" /> 44:18
-            </p>
-          </div>
-          <div className="rounded-xl bg-ink/[0.03] p-3">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">Chain head</p>
-            <p className="mt-1 flex items-center gap-1.5 font-mono text-base font-bold text-teal">
-              <Lock size={13} /> #{seq}
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-4 space-y-2">
-          <AnimatePresence initial={false}>
-            {events.map((ev) => (
-              <motion.div
-                key={ev.id}
-                layout
-                initial={{ opacity: 0, y: -12, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                transition={{ duration: 0.28, ease: EASE_OUT }}
-                className="flex items-center justify-between rounded-xl border border-paper-line bg-paper/60 px-3 py-2 text-xs"
-              >
-                <div className="flex items-center gap-2">
-                  <CheckCircle2
-                    size={14}
-                    className={ev.state === "queued" ? "text-saffron" : "text-teal"}
-                  />
-                  <span className="font-medium text-ink">{ev.label}</span>
-                </div>
-                <span className="font-mono text-[11px] text-ink-muted">{ev.hash}</span>
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        </div>
-
-        <div className="mt-4 flex flex-wrap gap-2 border-t border-paper-line pt-3">
-          <Button size="sm" variant="teal" onClick={simulateSave} className="flex-1">
-            <Sparkles size={13} /> Save answer
-          </Button>
-          <Button size="sm" variant="outline" onClick={toggleNetwork} className="flex-1">
-            <RefreshCw size={13} /> {offline ? "Reconnect" : "Drop Wi-Fi"}
-          </Button>
-        </div>
-      </motion.div>
-    </div>
-  );
-}
-
 export function LandingShowcase() {
   const [activeStep, setActiveStep] = React.useState(workflowSteps[0].id);
   const currentStep = workflowSteps.find((s) => s.id === activeStep) ?? workflowSteps[0];
@@ -236,12 +110,12 @@ export function LandingShowcase() {
         </div>
       </motion.header>
 
-      {/* Split Editorial Hero */}
-      <section className="relative mx-auto max-w-6xl px-6 pb-20 pt-14 lg:pb-28 lg:pt-20">
+      {/* Editorial Hero */}
+      <section className="relative mx-auto max-w-6xl px-6 pb-20 pt-14 lg:pb-28 lg:pt-24">
         <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 animate-float-slow rounded-full bg-teal/15 blur-3xl" />
         <div className="pointer-events-none absolute -left-24 top-40 h-72 w-72 animate-float-slow rounded-full bg-saffron/12 blur-3xl [animation-delay:-4s]" />
 
-        <div className="relative grid items-center gap-12 lg:grid-cols-[1.15fr_0.85fr]">
+        <div className="relative max-w-3xl">
           <StaggerList stagger={0.08}>
             <StaggerItem>
               <Badge tone="teal" className="mb-5">
@@ -305,10 +179,6 @@ export function LandingShowcase() {
               </div>
             </StaggerItem>
           </StaggerList>
-
-          <ParallaxLayer offset={24}>
-            <InteractiveIntegrityPreview />
-          </ParallaxLayer>
         </div>
       </section>
 

@@ -2,11 +2,20 @@
 
 import * as React from "react";
 
-/** Registers the app-shell service worker in production only. */
+/** Registers the app-shell service worker in production, and cleans up stale SWs in dev. */
 export function PWA() {
   React.useEffect(() => {
-    if (process.env.NODE_ENV !== "production") return;
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+
+    if (process.env.NODE_ENV !== "production") {
+      void navigator.serviceWorker.getRegistrations().then((regs) => {
+        regs.forEach((reg) => void reg.unregister());
+      });
+      if ("caches" in window) {
+        void caches.keys().then((keys) => keys.forEach((k) => void caches.delete(k)));
+      }
+      return;
+    }
 
     const register = () => {
       void navigator.serviceWorker.register("/sw.js").catch(() => undefined);

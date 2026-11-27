@@ -5,8 +5,8 @@
  * Offline answering is handled by the IndexedDB queue in lib/client/offline.ts.
  * The worker only keeps public static assets available and shows an offline fallback.
  */
-const CACHE = "secure-exam-shell-v1";
-const SHELL = ["/", "/offline.html", "/manifest.webmanifest", "/icon.svg"];
+const CACHE = "secure-exam-shell-v2";
+const SHELL = ["/offline.html", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -37,6 +37,9 @@ self.addEventListener("fetch", (event) => {
   // Authoritative time, answer keys, receipts, user data — never intercept.
   if (url.pathname.startsWith("/api/")) return;
 
+  // Never cache dev chunks on localhost.
+  if (url.hostname === "localhost" || url.hostname === "127.0.0.1") return;
+
   const isStatic =
     url.pathname.startsWith("/_next/static/") ||
     url.pathname === "/icon.svg" ||
@@ -44,17 +47,15 @@ self.addEventListener("fetch", (event) => {
 
   if (isStatic) {
     event.respondWith(
-      caches.match(request).then(
-        (cached) =>
-          cached ||
-          fetch(request).then((response) => {
-            if (response.ok) {
-              const copy = response.clone();
-              caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => undefined);
-            }
-            return response;
-          }),
-      ),
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => undefined);
+          }
+          return response;
+        })
+        .catch(() => caches.match(request)),
     );
     return;
   }

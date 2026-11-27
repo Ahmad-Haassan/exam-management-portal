@@ -237,6 +237,97 @@ export function SpotlightCard({
   );
 }
 
+export function CursorMotion() {
+  const prefersReduced = useReducedMotion();
+  const [enabled, setEnabled] = React.useState(false);
+  const [visible, setVisible] = React.useState(false);
+  const [interactive, setInteractive] = React.useState(false);
+  const [pressed, setPressed] = React.useState(false);
+
+  const rawX = useMotionValue(-200);
+  const rawY = useMotionValue(-200);
+
+  const ringX = useSpring(rawX, { stiffness: 360, damping: 28, mass: 0.45 });
+  const ringY = useSpring(rawY, { stiffness: 360, damping: 28, mass: 0.45 });
+
+  const auraX = useSpring(rawX, { stiffness: 120, damping: 26, mass: 0.9 });
+  const auraY = useSpring(rawY, { stiffness: 120, damping: 26, mass: 0.9 });
+
+  React.useEffect(() => {
+    if (prefersReduced || typeof window === "undefined") return;
+    if (!window.matchMedia("(pointer: fine)").matches) return;
+    setEnabled(true);
+
+    const isExamRoom = () => window.location.pathname.startsWith("/candidate/attempts/");
+
+    const onMove = (e: MouseEvent) => {
+      if (isExamRoom()) {
+        setVisible(false);
+        return;
+      }
+      rawX.set(e.clientX);
+      rawY.set(e.clientY);
+      setVisible(true);
+      const target = e.target as HTMLElement | null;
+      setInteractive(
+        Boolean(target?.closest("a, button, [role='button'], input, select, textarea, label, .card-interactive")),
+      );
+    };
+
+    const onDown = () => setPressed(true);
+    const onUp = () => setPressed(false);
+    const onLeave = () => setVisible(false);
+
+    window.addEventListener("mousemove", onMove, { passive: true });
+    window.addEventListener("mousedown", onDown, { passive: true });
+    window.addEventListener("mouseup", onUp, { passive: true });
+    document.addEventListener("mouseleave", onLeave);
+
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("mouseup", onUp);
+      document.removeEventListener("mouseleave", onLeave);
+    };
+  }, [prefersReduced, rawX, rawY]);
+
+  if (!enabled || prefersReduced) return null;
+
+  return (
+    <div aria-hidden="true" className="no-print pointer-events-none fixed inset-0 z-[55] overflow-hidden">
+      {/* Soft ambient radial aura trailing behind cursor */}
+      <motion.div
+        style={{ x: auraX, y: auraY }}
+        animate={{ opacity: visible ? 1 : 0, scale: interactive ? 1.15 : 1 }}
+        transition={{ duration: 0.25, ease: EASE_OUT }}
+        className="absolute -left-28 -top-28 h-56 w-56 rounded-full bg-gradient-to-br from-teal/15 via-emerald-400/10 to-saffron/15 blur-2xl"
+      />
+      {/* Snappy spring ring that expands on interactive elements */}
+      <motion.div
+        style={{ x: ringX, y: ringY }}
+        animate={{
+          opacity: visible ? (interactive ? 0.9 : 0.55) : 0,
+          scale: pressed ? 0.72 : interactive ? 1.55 : 1,
+        }}
+        transition={{ type: "spring", stiffness: 360, damping: 24 }}
+        className={`absolute -left-4 -top-4 h-8 w-8 rounded-full border transition-colors duration-200 ${
+          interactive ? "border-teal bg-teal/10" : "border-ink/40 dark:border-slate-300/40"
+        }`}
+      />
+      {/* Zero-lag precision center dot */}
+      <motion.div
+        style={{ x: rawX, y: rawY }}
+        animate={{
+          opacity: visible ? (interactive ? 0.35 : 0.85) : 0,
+          scale: pressed ? 1.4 : 1,
+        }}
+        transition={{ duration: 0.14 }}
+        className="absolute -left-1 -top-1 h-2 w-2 rounded-full bg-teal"
+      />
+    </div>
+  );
+}
+
 export function TouchRippleOverlay() {
   const prefersReduced = useReducedMotion();
   const [pulses, setPulses] = React.useState<Array<{ id: number; x: number; y: number }>>([]);

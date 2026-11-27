@@ -1,9 +1,13 @@
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import type { DB } from "@/lib/shared/types";
 import { makeSeed } from "./seed";
 
-const DB_PATH = path.join(process.cwd(), ".data", "db.json");
+const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const DB_PATH = isServerless
+  ? path.join(os.tmpdir(), "secure-exam-system", "db.json")
+  : path.join(process.cwd(), ".data", "db.json");
 
 type Store = {
   data: DB | null;
@@ -27,8 +31,13 @@ async function load(): Promise<DB> {
 }
 
 async function persist(data: DB) {
-  await fs.mkdir(path.dirname(DB_PATH), { recursive: true });
-  await fs.writeFile(DB_PATH, JSON.stringify(data, null, 2), "utf8");
+  try {
+    await fs.mkdir(path.dirname(DB_PATH), { recursive: true });
+    await fs.writeFile(DB_PATH, JSON.stringify(data, null, 2), "utf8");
+  } catch (err) {
+    // On read-only serverless filesystems, fall back to the in-memory store.
+    console.warn("Mock DB persist skipped:", err instanceof Error ? err.message : err);
+  }
 }
 
 /** Read-only copy. Mutate only inside writeDB. */

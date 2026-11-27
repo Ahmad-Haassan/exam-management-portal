@@ -237,6 +237,146 @@ export function SpotlightCard({
   );
 }
 
+export function ConstellationBackground() {
+  const prefersReduced = useReducedMotion();
+  const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
+
+  React.useEffect(() => {
+    if (prefersReduced || typeof window === "undefined") return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    type Node = { x: number; y: number; vx: number; vy: number; r: number };
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let nodes: Node[] = [];
+    const mouse = { x: -9999, y: -9999, active: false };
+
+    const initNodes = () => {
+      const count = Math.min(58, Math.max(26, Math.floor((width * height) / 26000)));
+      nodes = Array.from({ length: count }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: (Math.random() - 0.5) * 0.35,
+        r: 1.5 + Math.random() * 1.4,
+      }));
+    };
+
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      initNodes();
+    };
+    resize();
+
+    const onMove = (e: PointerEvent) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+      mouse.active = true;
+    };
+    const onLeave = () => {
+      mouse.active = false;
+    };
+
+    let rafId = 0;
+    const maxLink = 135;
+    const mouseLink = 175;
+
+    const tick = () => {
+      rafId = window.requestAnimationFrame(tick);
+
+      if (window.location.pathname.startsWith("/candidate/attempts/")) {
+        ctx.clearRect(0, 0, width, height);
+        return;
+      }
+
+      ctx.clearRect(0, 0, width, height);
+      const isDark = document.documentElement.classList.contains("dark");
+      const nodeColor = isDark ? "45, 212, 191" : "15, 118, 110";
+      const accentColor = isDark ? "251, 191, 36" : "217, 119, 6";
+
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        n.x += n.vx;
+        n.y += n.vy;
+
+        if (n.x < 0 || n.x > width) n.vx *= -1;
+        if (n.y < 0 || n.y > height) n.vy *= -1;
+
+        // Subtle attraction toward cursor when close
+        if (mouse.active) {
+          const dx = mouse.x - n.x;
+          const dy = mouse.y - n.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < mouseLink && dist > 1) {
+            const alpha = (1 - dist / mouseLink) * (isDark ? 0.32 : 0.24);
+            ctx.strokeStyle = `rgba(${accentColor}, ${alpha})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(n.x, n.y);
+            ctx.lineTo(mouse.x, mouse.y);
+            ctx.stroke();
+          }
+        }
+
+        // Connect nearby nodes into a crisp geometric mesh
+        for (let j = i + 1; j < nodes.length; j++) {
+          const m = nodes[j];
+          const dx = n.x - m.x;
+          const dy = n.y - m.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < maxLink) {
+            const alpha = (1 - dist / maxLink) * (isDark ? 0.2 : 0.14);
+            ctx.strokeStyle = `rgba(${nodeColor}, ${alpha})`;
+            ctx.lineWidth = 0.9;
+            ctx.beginPath();
+            ctx.moveTo(n.x, n.y);
+            ctx.lineTo(m.x, m.y);
+            ctx.stroke();
+          }
+        }
+
+        ctx.fillStyle = `rgba(${nodeColor}, ${isDark ? 0.42 : 0.3})`;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    window.addEventListener("resize", resize);
+    window.addEventListener("pointermove", onMove, { passive: true });
+    document.addEventListener("mouseleave", onLeave);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("pointermove", onMove);
+      document.removeEventListener("mouseleave", onLeave);
+    };
+  }, [prefersReduced]);
+
+  if (prefersReduced) return null;
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="no-print pointer-events-none fixed inset-0 z-0"
+    />
+  );
+}
+
 export function TouchRippleOverlay() {
   const prefersReduced = useReducedMotion();
   const [pulses, setPulses] = React.useState<Array<{ id: number; x: number; y: number }>>([]);

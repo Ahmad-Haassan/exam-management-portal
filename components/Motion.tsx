@@ -391,21 +391,21 @@ export function CursorMotion() {
     const isExamRoom = () => window.location.pathname.startsWith("/candidate/attempts/");
 
     const spawnPuff = (x: number, y: number, vxBase = 0, vyBase = 0, burst = false) => {
-      if (puffs.length > 140) puffs.shift();
+      if (puffs.length > 35) puffs.shift();
       const color = palette[Math.floor(Math.random() * palette.length)];
       puffs.push({
-        x: x + (Math.random() - 0.5) * (burst ? 14 : 6),
-        y: y + (Math.random() - 0.5) * (burst ? 14 : 6),
-        vx: vxBase * 0.14 + (Math.random() - 0.5) * (burst ? 1.6 : 0.7),
-        vy: vyBase * 0.14 - (0.35 + Math.random() * (burst ? 1.2 : 0.65)),
-        radius: burst ? 14 + Math.random() * 14 : 10 + Math.random() * 12,
-        grow: burst ? 1.35 + Math.random() * 0.7 : 0.9 + Math.random() * 0.65,
+        x: x + (Math.random() - 0.5) * (burst ? 8 : 3),
+        y: y + (Math.random() - 0.5) * (burst ? 8 : 3),
+        vx: vxBase * 0.08 + (Math.random() - 0.5) * (burst ? 0.9 : 0.35),
+        vy: vyBase * 0.08 - (0.25 + Math.random() * (burst ? 0.7 : 0.35)),
+        radius: burst ? 8 + Math.random() * 8 : 6 + Math.random() * 6,
+        grow: burst ? 0.65 + Math.random() * 0.35 : 0.42 + Math.random() * 0.3,
         life: 0,
-        maxLife: burst ? 44 + Math.random() * 20 : 38 + Math.random() * 22,
-        alpha: burst ? 0.24 : 0.17,
+        maxLife: burst ? 28 + Math.random() * 12 : 22 + Math.random() * 10,
+        alpha: burst ? 0.11 : 0.075,
         color,
         wobble: Math.random() * Math.PI * 2,
-        wobbleSpeed: 0.05 + Math.random() * 0.05,
+        wobbleSpeed: 0.04 + Math.random() * 0.04,
       });
     };
 
@@ -464,11 +464,8 @@ export function CursorMotion() {
       const dx = x - lastX;
       const dy = y - lastY;
       const dist = Math.hypot(dx, dy);
-      const steps = Math.min(Math.max(1, Math.floor(dist / 10)), 8);
-      for (let i = 1; i <= steps; i++) {
-        const t = i / steps;
-        spawnPuff(lastX + dx * t, lastY + dy * t, dx / steps, dy / steps, false);
-      }
+      if (dist < 22) return;
+      spawnPuff(x, y, dx * 0.25, dy * 0.25, false);
       lastX = x;
       lastY = y;
       ensureLoop();
@@ -476,7 +473,7 @@ export function CursorMotion() {
 
     const onPointerDown = (e: PointerEvent) => {
       if (isExamRoom()) return;
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 3; i++) {
         spawnPuff(e.clientX, e.clientY, 0, 0, true);
       }
       ensureLoop();

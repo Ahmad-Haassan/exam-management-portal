@@ -1,0 +1,108 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-sans: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --exam-font-scale: 1;
+}
+
+html {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-paper text-ink antialiased;
+  font-size: calc(15px * var(--exam-font-scale));
+}
+
+html.contrast body {
+  --tw-text-opacity: 1;
+}
+
+html.contrast .card {
+  @apply border-2 border-ink;
+}
+
+::selection {
+  @apply bg-teal/20 text-ink;
+}
+
+.card {
+  @apply rounded-2xl border border-paper-line bg-paper-card shadow-card;
+}
+
+.dark .card {
+  @apply border-white/10 bg-[#18233b];
+}
+
+.dark body {
+  @apply bg-[#0f172a] text-slate-100;
+}
+
+.dark .text-ink {
+  @apply text-slate-100;
+}
+
+.dark .text-ink-soft {
+  @apply text-slate-300;
+}
+
+.dark .text-ink-muted {
+  @apply text-slate-400;
+}
+
+.dark .border-paper-line {
+  @apply border-white/10;
+}
+
+.field {
+  @apply w-full rounded-xl border border-paper-line bg-white px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-ink-muted/70 focus:border-teal focus:ring-2 focus:ring-teal/15;
+}
+
+.dark .field {
+  @apply border-white/10 bg-white/5 text-slate-100 placeholder:text-slate-500;
+}
+
+.label {
+  @apply mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted;
+}
+
+.link {
+  @apply text-teal underline decoration-teal/30 underline-offset-4 transition hover:decoration-teal;
+}
+
+.dark .link {
+  @apply text-teal-300;
+}
+
+.scroll-thin::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  @apply rounded-full bg-ink/15;
+}
+
+.prose-note h1,
+.prose-note h2,
+.prose-note h3 {
+  @apply mb-2 mt-4 font-serif text-lg font-semibold text-ink;
+}
+.prose-note p {
+  @apply mb-2 leading-relaxed text-ink-soft;
+}
+.prose-note ul {
+  @apply mb-2 list-disc space-y-1 pl-5 text-ink-soft;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

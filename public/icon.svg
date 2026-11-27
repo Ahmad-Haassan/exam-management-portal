@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="Secure Exam">
+  <rect width="192" height="192" rx="42" fill="#14213d"/>
+  <path d="M42 42h108v108H42z" fill="none" stroke="#f7f3ea" stroke-opacity=".18" stroke-width="6" rx="18"/>
+  <text x="96" y="118" text-anchor="middle" font-family="Georgia, serif" font-size="76" font-weight="700" fill="#ffffff">SE</text>
+  <path d="M62 140h68" stroke="#0f766e" stroke-width="10" stroke-linecap="round"/>
+</svg>

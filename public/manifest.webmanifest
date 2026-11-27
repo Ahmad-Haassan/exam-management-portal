@@ -1,0 +1,19 @@
+{
+  "name": "Secure Examination Management System",
+  "short_name": "Secure Exam",
+  "description": "Offline-capable, verifiable examinations.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f3ea",
+  "theme_color": "#14213d",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

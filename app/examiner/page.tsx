@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ClipboardList, FilePlus2, ShieldAlert, Users } from "lucide-react";
-import { AnimatedNumber, StaggerItem, StaggerList } from "@/components/Motion";
+import { AnimatedNumber, SpotlightCard, StaggerItem, StaggerList } from "@/components/Motion";
 import { Badge, Button, Card, EmptyState, Skeleton, Table } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import type { Dispute, ExamSummary } from "@/lib/shared/types";
@@ -52,7 +52,7 @@ export default function ExaminerHome() {
           { label: "Open disputes", value: openDisputes, icon: ShieldAlert, tone: "text-red-600" },
         ].map((stat) => (
           <StaggerItem key={stat.label}>
-            <Card interactive className="p-5">
+            <SpotlightCard className="p-5">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">{stat.label}</p>
                 <stat.icon size={18} className={stat.tone} />
@@ -60,7 +60,7 @@ export default function ExaminerHome() {
               <p className="mt-3 font-serif text-3xl font-bold">
                 <AnimatedNumber value={stat.value} />
               </p>
-            </Card>
+            </SpotlightCard>
           </StaggerItem>
         ))}
       </StaggerList>

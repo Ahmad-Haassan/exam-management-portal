@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Clock, FileText, ShieldCheck, WifiOff } from "lucide-react";
 import { toast } from "sonner";
-import { AnimatedNumber, StaggerItem, StaggerList } from "@/components/Motion";
+import { AnimatedNumber, SpotlightCard, StaggerItem, StaggerList } from "@/components/Motion";
 import { Badge, Button, Card, EmptyState, Skeleton } from "@/components/ui";
 import { api, post } from "@/lib/client/api";
 import { useAuth } from "@/lib/client/auth";
@@ -55,22 +55,22 @@ export default function CandidateHome() {
 
       <StaggerList className="grid gap-4 sm:grid-cols-3">
         <StaggerItem>
-          <Card interactive className="h-full p-5">
+          <SpotlightCard className="h-full p-5">
             <p className="text-xs text-ink-muted">Enrolled exams</p>
             <p className="mt-2 font-serif text-3xl font-bold"><AnimatedNumber value={rows.length} /></p>
-          </Card>
+          </SpotlightCard>
         </StaggerItem>
         <StaggerItem>
-          <Card interactive className="h-full p-5">
+          <SpotlightCard className="h-full p-5">
             <p className="text-xs text-ink-muted">Attempts started</p>
             <p className="mt-2 font-serif text-3xl font-bold"><AnimatedNumber value={attempts.data?.length ?? 0} /></p>
-          </Card>
+          </SpotlightCard>
         </StaggerItem>
         <StaggerItem>
-          <Card interactive className="h-full border-teal/30 bg-teal/5 p-5">
+          <SpotlightCard className="h-full border-teal/30 bg-teal/5 p-5">
             <div className="flex items-center gap-2 text-teal"><WifiOff size={16} /><p className="text-xs font-semibold uppercase tracking-wider">Offline capable</p></div>
             <p className="mt-2 text-sm text-ink-soft">Answers are saved on this device first and synced when you reconnect.</p>
-          </Card>
+          </SpotlightCard>
         </StaggerItem>
       </StaggerList>
 

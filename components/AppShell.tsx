@@ -26,7 +26,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/lib/client/auth";
 import { useNetwork } from "@/lib/client/network";
 import type { Role } from "@/lib/shared/types";
-import { EASE_OUT, PageTransition } from "./Motion";
+import { EASE_OUT, PageTransition, ScrollProgressBar } from "./Motion";
 import { Badge, Button, cn } from "./ui";
 
 type NavItem = { href: string; label: string; icon: React.ElementType };
@@ -94,6 +94,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen">
+      <ScrollProgressBar />
       <AnimatePresence>
         {open && (
           <motion.div
